@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr Nala Breed Recommendation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div class="main">
+        <div class="title-row mb-2">
+            <img
+                src="/doctor_nala.png"
+                alt="Dr. Nala"
+                class="title-image rounded"
+            >
+            <h1 class="mb-0">Dr. Nala's breed recommendations</h1>
+        </div>
+        <p class="text-muted">
+            Answer the questionnaire and get the best breed matches from our dataset.
+        </p>
+
+        <div class="row mt-3">
+            <div class="col-xl-4 col-lg-5 col-md-6 col-sm-8 col-12">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h4 class="mb-0">Model & Training</h4>
+                    </div>
+                    <div class="card-body training-card-body">
+                        <div class="training-content">
+                            <div class="d-flex flex-wrap gap-2 mb-3 training-actions">
+                                <button id="trainModelBtn" class="btn btn-outline-primary">
+                                    <i class="bi bi-cpu"></i> Train Model
+                                </button>
+                            </div>
+                            <div id="modelStatus" class="small text-muted mb-2">Model status: loading...</div>
+                            <div id="errorBanner" class="alert alert-danger d-none py-2 mb-0"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h4 class="mb-0">Questionnaire</h4>
+                    </div>
+                    <div class="card-body">
+                        <form id="questionnaireForm">
+                            <div id="questionnaireFields" class="row g-3"></div>
+                            <div class="mt-4 d-flex justify-content-start">
+                                <button id="runRecommendationBtn" type="button" class="btn btn-success">
+                                    <i class="bi bi-search-heart"></i> Recommend Breeds
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h3>Recommended Breeds</h3>
+        <div class="row" id="breedList"></div>
+    </div>
+
+    <script type="module" src="./src/index.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+    "name": "dr-nala-breed-recommendation",
+    "version": "1.0.0",
+    "description": "Dr Nala breed recommendation system with questionnaire + PostgreSQL",
+    "main": "index.js",
+    "type": "module",
+    "scripts": {
+        "start": "node server/index.js",
+        "dev:static": "browser-sync -w . --server --files 'index.html, src/**/*.js, style.css' --port 3000",
+        "train:model": "node scripts/train-and-store-model.js",
+        "test": "echo \"Error: no test specified\" && exit 1"
+    },
+    "keywords": [
+        "dogs",
+        "breeds",
+        "tensorflow",
+        "recommendation",
+        "javascript"
+    ],
+    "author": "",
+    "license": "ISC",
+    "devDependencies": {
+        "browser-sync": "^3.0.4"
+    },
+    "dependencies": {
+        "@tensorflow/tfjs-node": "^4.22.0",
+        "dotenv": "^17.2.3",
+        "express": "^5.1.0",
+        "pg": "^8.16.3"
+    }
+}

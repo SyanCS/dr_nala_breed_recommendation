@@ -1,0 +1,66 @@
+body {
+    padding-top: 20px;
+    padding-bottom: 50px;
+}
+
+.container-xxl {
+    max-width: 1600px;
+}
+
+.product-card {
+    margin-bottom: 20px;
+    border: 1px solid #e8e8e8;
+}
+
+.card-body {
+    display: flex;
+    flex-direction: column;
+}
+
+#breedList .col-md-4 {
+    margin-bottom: 20px;
+}
+
+.main {
+    padding: 20px;
+}
+
+.title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.title-image {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+}
+
+.breed-image {
+    width: 100%;
+    height: 200px;
+    object-fit: contain;
+    background: #fafafa;
+}
+
+.training-card-body {
+    align-items: flex-start;
+}
+
+.training-content {
+    width: min(100%, 300px);
+}
+
+.training-actions {
+    width: 100%;
+}
+
+#questionnaireFields .form-text {
+    min-height: 36px;
+}
+
+#modelStatus {
+    border-left: 3px solid #0d6efd;
+    padding-left: 8px;
+}
