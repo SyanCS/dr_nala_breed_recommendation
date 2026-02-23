@@ -2,6 +2,13 @@
 
 AI-first dog breed recommendation app that trains a TensorFlow model, stores model artifacts in PostgreSQL, and serves ranked breed recommendations from a questionnaire.
 
+## Project context
+
+This is a **study project** built to explore end-to-end AI product flow: data normalization, model training, artifact persistence, and recommendation serving.
+
+Dataset source:
+- Kaggle: [Dog Breeds Dataset](https://www.kaggle.com/datasets/sujaykapadnis/dog-breeds/data)
+
 ## Overview
 
 This project combines:
@@ -87,6 +94,11 @@ Without this step, recommendations still work but run in rule-based fallback mod
 - `GET /api/model/latest`
 - `POST /api/recommendations`
 - `POST /api/model/train` (runs training script and stores artifacts)
+
+## Usage video
+
+Project usage walkthrough:
+- Google Drive video: [Gravando 2026-02-22 210548.mp4](https://drive.google.com/file/d/1qrKGN-vA47a0IxpFbmrwHSGpw1jJEVo0/view?usp=sharing)
 
 ## Project structure
 
