@@ -27,7 +27,10 @@ SELECT
         WHEN t.value_type = 'ordinal' THEN 'likert'
         ELSE 'single_select'
     END AS response_type,
-    1.0,
+    CASE
+        WHEN t.trait_code IN ('coat_length', 'coat_type') THEN 1.6
+        ELSE 1.0
+    END,
     ROW_NUMBER() OVER (ORDER BY t.trait_name)
 FROM traits t
 CROSS JOIN active_q q
@@ -67,6 +70,21 @@ SELECT
     END AS mapping_mode
 FROM q_traits qt
 ON CONFLICT (question_id, trait_id) DO NOTHING;
+
+WITH active_q AS (
+    SELECT questionnaire_id
+    FROM questionnaires
+    WHERE name = 'Dog Breed Fit Questionnaire' AND version = 1
+)
+UPDATE questions q
+SET weight_default = CASE
+    WHEN t.trait_code IN ('coat_length', 'coat_type') THEN 1.6
+    ELSE 1.0
+END
+FROM question_trait_map qtm
+JOIN traits t ON t.trait_id = qtm.trait_id
+JOIN active_q aq ON aq.questionnaire_id = q.questionnaire_id
+WHERE q.question_id = qtm.question_id;
 
 WITH active_q AS (
     SELECT questionnaire_id

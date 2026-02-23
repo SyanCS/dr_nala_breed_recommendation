@@ -4,6 +4,7 @@ import { workerEventTypes } from './events/constants.js';
 
 const questionnaireFields = document.querySelector('#questionnaireFields');
 const breedList = document.querySelector('#breedList');
+const recommendationsSection = document.querySelector('#recommendationsSection');
 const runRecommendationBtn = document.querySelector('#runRecommendationBtn');
 const trainModelBtn = document.querySelector('#trainModelBtn');
 const modelStatus = document.querySelector('#modelStatus');
@@ -18,6 +19,7 @@ const state = {
     answers: {},
     breeds: [],
     traits: [],
+    hasRequestedRecommendations: false,
 };
 
 function showError(message) {
@@ -164,7 +166,6 @@ async function loadInitialContext() {
     state.breeds = breedPayload.breeds || [];
 
     renderQuestionnaire(questionnaire);
-    renderBreedCards(state.breeds.slice(0, 12).map((breed) => ({ ...breed, score: 0 })));
     setModelStatus('questionnaire ready');
 }
 
@@ -231,6 +232,11 @@ runRecommendationBtn.addEventListener('click', () => {
     if (answeredCount < 3) {
         showError('Please answer at least 3 questions to get useful recommendations.');
         return;
+    }
+
+    if (!state.hasRequestedRecommendations) {
+        state.hasRequestedRecommendations = true;
+        recommendationsSection.classList.remove('d-none');
     }
 
     modelSyncService.recommend({
