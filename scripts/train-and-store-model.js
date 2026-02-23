@@ -83,6 +83,28 @@ async function loadTraitCatalog(pool) {
     return traits;
 }
 
+async function loadActiveQuestionWeights(pool) {
+    const { rows } = await pool.query(`
+        SELECT
+            t.trait_code,
+            COALESCE(qtm.weight_override, q.weight_default, 1.0) AS effective_weight
+        FROM questions q
+        JOIN question_trait_map qtm ON qtm.question_id = q.question_id
+        JOIN traits t ON t.trait_id = qtm.trait_id
+        WHERE q.questionnaire_id = (
+            SELECT questionnaire_id
+            FROM questionnaires
+            WHERE is_active = TRUE
+            ORDER BY version DESC
+            LIMIT 1
+        );
+    `);
+
+    return Object.fromEntries(
+        rows.map((row) => [row.trait_code, Number(row.effective_weight || 1)]),
+    );
+}
+
 async function loadBreedsWithTraits(pool) {
     const [breedsResult, ordinalResult, categoricalResult] = await Promise.all([
         pool.query(`
@@ -138,7 +160,30 @@ async function loadBreedsWithTraits(pool) {
     }));
 }
 
-function vectorizeBreeds(traits, breeds) {
+function makeFeatureWeights(schema, questionWeightsByTraitCode = {}) {
+    const weights = Array(schema.vectorSize).fill(1);
+
+    schema.ordinalTraitCodes.forEach((traitCode, index) => {
+        weights[index] = Number(questionWeightsByTraitCode[traitCode] || 1);
+    });
+
+    let cursor = schema.ordinalTraitCodes.length;
+    for (const trait of schema.categoricalTraitCodes) {
+        const traitWeight = Number(questionWeightsByTraitCode[trait.traitCode] || 1);
+        for (let i = 0; i < trait.options.length; i += 1) {
+            weights[cursor + i] = traitWeight;
+        }
+        cursor += trait.options.length;
+    }
+
+    return weights;
+}
+
+function applyFeatureWeights(vector, featureWeights) {
+    return vector.map((value, index) => value * Number(featureWeights[index] || 1));
+}
+
+function vectorizeBreeds(traits, breeds, questionWeightsByTraitCode = {}) {
     const ordinalTraits = traits.filter((t) => t.valueType === 'ordinal');
     const categoricalTraits = traits.filter((t) => t.valueType === 'categorical');
 
@@ -176,16 +221,20 @@ function vectorizeBreeds(traits, breeds) {
         return { ...breed, vector };
     });
 
+    const schema = {
+        vectorSize,
+        ordinalTraitCodes: ordinalTraits.map((t) => t.traitCode),
+        categoricalTraitCodes: categoricalTraits.map((t) => ({
+            traitCode: t.traitCode,
+            options: t.options.map((o) => o.value),
+        })),
+    };
+    schema.featureWeights = makeFeatureWeights(schema, questionWeightsByTraitCode);
+    schema.traitWeightsByCode = questionWeightsByTraitCode;
+
     return {
         vectorizedBreeds: vectorized,
-        schema: {
-            vectorSize,
-            ordinalTraitCodes: ordinalTraits.map((t) => t.traitCode),
-            categoricalTraitCodes: categoricalTraits.map((t) => ({
-                traitCode: t.traitCode,
-                options: t.options.map((o) => o.value),
-            })),
-        },
+        schema,
     };
 }
 
@@ -222,12 +271,15 @@ function makeSyntheticUserVector(baseVector, schema) {
 function createTrainingSamples(vectorizedBreeds, schema) {
     const xs = [];
     const ys = [];
+    const featureWeights = schema.featureWeights || Array(schema.vectorSize).fill(1);
 
     for (const targetBreed of vectorizedBreeds) {
         for (let i = 0; i < SYNTHETIC_PROFILES_PER_BREED; i += 1) {
             const userVector = makeSyntheticUserVector(targetBreed.vector, schema);
+            const weightedUserVector = applyFeatureWeights(userVector, featureWeights);
+            const weightedTargetBreedVector = applyFeatureWeights(targetBreed.vector, featureWeights);
 
-            xs.push([...userVector, ...targetBreed.vector]);
+            xs.push([...weightedUserVector, ...weightedTargetBreedVector]);
             ys.push(1);
 
             for (let n = 0; n < NEGATIVE_SAMPLES_PER_POSITIVE; n += 1) {
@@ -235,7 +287,8 @@ function createTrainingSamples(vectorizedBreeds, schema) {
                 while (negativeBreed.breedId === targetBreed.breedId) {
                     negativeBreed = randomChoice(vectorizedBreeds);
                 }
-                xs.push([...userVector, ...negativeBreed.vector]);
+                const weightedNegativeBreedVector = applyFeatureWeights(negativeBreed.vector, featureWeights);
+                xs.push([...weightedUserVector, ...weightedNegativeBreedVector]);
                 ys.push(0);
             }
         }
@@ -326,12 +379,17 @@ async function main() {
 
     try {
         const traits = await loadTraitCatalog(pool);
+        const questionWeightsByTraitCode = await loadActiveQuestionWeights(pool);
         const breeds = await loadBreedsWithTraits(pool);
         if (!traits.length || !breeds.length) {
             throw new Error('Database does not have required seed data. Run sql seed scripts first.');
         }
 
-        const { vectorizedBreeds, schema } = vectorizeBreeds(traits, breeds);
+        const { vectorizedBreeds, schema } = vectorizeBreeds(
+            traits,
+            breeds,
+            questionWeightsByTraitCode,
+        );
         const { xTensor, yTensor, sampleCount } = createTrainingSamples(vectorizedBreeds, schema);
         const model = buildModel(schema.vectorSize * 2);
 
@@ -385,6 +443,7 @@ async function main() {
                     sampleCount,
                     finalLoss,
                     finalAccuracy,
+                    usedQuestionWeights: true,
                     note: 'Synthetic pairwise training from breed-trait vectors',
                 }),
             ],

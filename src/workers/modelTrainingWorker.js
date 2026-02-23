@@ -8,6 +8,21 @@ let catalog = {
     vectorSchema: null,
 };
 
+function applyFeatureWeights(vector = [], featureWeights = []) {
+    return vector.map((value, index) => value * Number(featureWeights[index] || 1));
+}
+
+function getActiveFeatureWeights(vectorSize) {
+    const raw = catalog.vectorSchema?.featureWeights;
+    if (!Array.isArray(raw) || !raw.length) {
+        return Array(vectorSize).fill(1);
+    }
+    if (raw.length === vectorSize) {
+        return raw.map((value) => Number(value || 1));
+    }
+    return Array(vectorSize).fill(1);
+}
+
 function decodeBase64ToArrayBuffer(base64) {
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
@@ -19,6 +34,17 @@ function decodeBase64ToArrayBuffer(base64) {
 
 async function loadModel({ model, catalog: nextCatalog }) {
     catalog = nextCatalog || catalog;
+
+    if (model?.vectorSchema && catalog.vectorSchema) {
+        catalog = {
+            ...catalog,
+            vectorSchema: {
+                ...catalog.vectorSchema,
+                ...model.vectorSchema,
+                vectorSize: Number(catalog.vectorSchema.vectorSize || model.vectorSchema.vectorSize || 0),
+            },
+        };
+    }
 
     if (!model?.modelTopology || !model?.weightSpecs || !model?.weightDataBase64) {
         loadedModel = null;
@@ -150,7 +176,12 @@ function recommend({ answers = {}, topN = 12 }) {
     }
 
     const userVector = buildUserVector(answers);
-    const candidateVectors = catalog.breeds.map((breed) => [...userVector, ...(breed.vector || [])]);
+    const featureWeights = getActiveFeatureWeights(userVector.length);
+    const weightedUserVector = applyFeatureWeights(userVector, featureWeights);
+    const candidateVectors = catalog.breeds.map((breed) => {
+        const weightedBreedVector = applyFeatureWeights(breed.vector || [], featureWeights);
+        return [...weightedUserVector, ...weightedBreedVector];
+    });
     const inputTensor = tf.tensor2d(candidateVectors);
     const predictions = loadedModel.predict(inputTensor);
     const scores = predictions.dataSync();

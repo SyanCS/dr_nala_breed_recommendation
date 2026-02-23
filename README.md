@@ -98,7 +98,7 @@ Without this step, recommendations still work but run in rule-based fallback mod
 ## Usage video
 
 Project usage walkthrough:
-- Google Drive video: [Gravando 2026-02-22 210548.mp4](https://drive.google.com/file/d/1qrKGN-vA47a0IxpFbmrwHSGpw1jJEVo0/view?usp=sharing)
+- Google Drive video: [dr-nala-usage.mp4](https://drive.google.com/file/d/11Wega0zzuOXynJSdg68-rcBLF4_rvJEr/view?usp=sharing)
 
 ## Project structure
 
